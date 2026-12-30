@@ -42,6 +42,7 @@ import org.pathvisio.libgpml.model.DataNode;
 import org.pathvisio.libgpml.model.Group;
 import org.pathvisio.libgpml.model.Interaction;
 import org.pathvisio.libgpml.model.Pathway;
+import org.pathvisio.libgpml.model.PathwayElement.AnnotationRef;
 import org.pathvisio.libgpml.model.PathwayElement.CitationRef;
 import org.pathvisio.libgpml.model.PathwayModel;
 
@@ -666,7 +667,8 @@ public class Convertor {
 		}
 
 		// ontology tags
-		for (Annotation annot : this.pathway.getAnnotations()) {
+		for (AnnotationRef annotRef : pathway.getAnnotationRefs()) {
+			Annotation annot = annotRef.getAnnotation();
 			if (annot.getXref() != null) {
 				String ontoTag = annot.getXref().getDataSource().getSystemCode() + "_" + annot.getXref().getId();
 				ontoTag = ontoTag.replace("Do_", "DOID_");
