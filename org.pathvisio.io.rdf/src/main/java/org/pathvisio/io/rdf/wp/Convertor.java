@@ -133,7 +133,7 @@ public class Convertor {
 		pwyRes.addLiteral(DC_11.title, model.createLiteral(pathway.getTitle(), "en"));
 		if (pathway.getDescription() != null)
 			pwyRes.addLiteral(DCTerms.description, pathway.getDescription());
-		pwyRes.addProperty(Wp.isAbout, pwyRes);
+		pwyRes.addProperty(Wp.isAbout, model.createResource(this.domainName + "/Pathway/" + wpId + "_r" + revision));
 		if (Utils.WP_RDF_URL.equals(this.domainName)) {
 			pwyRes.addProperty(FOAF.page, model.createResource("http://www.wikipathways.org/instance/" + wpId + "_r" + revision));
 		}
