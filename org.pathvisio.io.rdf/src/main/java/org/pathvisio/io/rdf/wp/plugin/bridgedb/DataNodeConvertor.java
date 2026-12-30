@@ -51,7 +51,7 @@ public class DataNodeConvertor {
 			} catch(Exception exception) {} // ignore
 			break;
 
-		case "Rna":
+		case "RNA":
 			break;
 
 		case "Pathway":

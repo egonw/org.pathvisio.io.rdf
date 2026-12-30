@@ -113,7 +113,7 @@ public class DataNodeConvertor {
 								}
 								break;
 								
-							case "Rna":
+							case "RNA":
 								datanodeRes.addProperty(RDF.type, Wp.Rna);
 								break;
 
