@@ -53,7 +53,7 @@ public class CreateGPMLRDF {
         int index = gpmlFile.indexOf("WP");
         if (index == -1 ) index = gpmlFile.indexOf("PC");
         String localFile = gpmlFile.substring(index);
-        String wpid     = localFile.substring(2,localFile.indexOf("."));
+        String wpid     = localFile.substring(0,localFile.indexOf("."));
 
         DataSourceTxt.init();
         DataSource wpSource = DataSource.register("Wp", "WikiPathways").asDataSource();
