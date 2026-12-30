@@ -116,7 +116,7 @@ public class Convertor {
 		String wpId = pathway.getXref().getId();
 		String revision = Utils.getRevisionFromVersion(wpId, pathway.getVersion());
 
-		Resource pwyRes = model.createResource(
+		pwyRes = model.createResource(
 			Utils.WP_RDF_URL.equals(this.domainName) ? Utils.IDENTIFIERS_ORG_URL + "/wikipathways/" + wpId + "_r" + revision
 				: this.domainName + "/pathways/" + wpId + "_r" + revision
 		);
@@ -722,6 +722,15 @@ public class Convertor {
 				resource.addProperty(CITO.cites, pmResource);
 				this.pwyRes.addProperty(CITO.cites, pmResource);
 			} catch (Exception e) {} // not an integer
+		} else if ("DOI".equals(fullName)) {
+			Resource doiResource = model.createResource("https://doi.org/" + citationXref.getId().trim());
+			doiResource.addProperty(RDF.type, Wp.PublicationReference);
+			doiResource.addProperty(DC.source, fullName);
+			doiResource.addProperty(FOAF.page, doiResource);
+			doiResource.addProperty(DCTerms.isPartOf, resource);
+			resource.addProperty(DCTerms.references, doiResource);
+			resource.addProperty(CITO.cites, doiResource);
+			this.pwyRes.addProperty(CITO.cites, doiResource);
 		}
 	}
 
