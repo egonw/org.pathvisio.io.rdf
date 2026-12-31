@@ -226,7 +226,7 @@ public class InteractionConvertor {
 		for (CitationRef ref : interaction.getCitationRefs()) {
 			Xref citationXref = ref.getCitation().getXref();
 			String fullName = citationXref.getDataSource().getFullName();
-			if ("PubMed".equals(fullName) || "DOI".equals(fullName) || "ISBN".equals(fullName)) {
+			if ("PubMed".equals(fullName) || "DOI".equals(fullName) || "ISBN".equals(fullName) || "URL".equals(fullName)) {
 				this.convertor.addCitation(model, intRes, citationXref);
 			}
 		}
