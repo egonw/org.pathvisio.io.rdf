@@ -16,9 +16,7 @@
 package org.pathvisio.io.rdf.wp;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.Resource;
@@ -28,14 +26,11 @@ import org.apache.jena.vocabulary.RDF;
 import org.bridgedb.IDMapperStack;
 import org.bridgedb.Xref;
 import org.pathvisio.io.rdf.ontologies.Wp;
-import org.pathvisio.io.rdf.utils.Utils;
-import org.pathvisio.libgpml.model.DataNode;
 import org.pathvisio.libgpml.model.GraphLink.LinkableTo;
 import org.pathvisio.libgpml.model.Group;
 import org.pathvisio.libgpml.model.Interaction;
 import org.pathvisio.libgpml.model.LineElement.Anchor;
 import org.pathvisio.libgpml.model.PathwayElement.CitationRef;
-import org.pathvisio.libgpml.model.PathwayObject;
 import org.pathvisio.libgpml.model.type.ArrowHeadType;
 import org.pathvisio.libgpml.model.type.ObjectType;
 
@@ -64,12 +59,6 @@ public class InteractionConvertor {
 		this.bridgedbInteractionConvertor = new org.pathvisio.io.rdf.wp.plugin.bridgedb.InteractionConvertor(mapper);
 	}
 
-	enum types {
-		SOURCE,
-		TARGET,
-		OTHER
-	}
-	
 	/**
 	 * conversion only WP vocabulary
 	 * semantic information about interactions
@@ -77,147 +66,114 @@ public class InteractionConvertor {
 	public void convertInteraction(Interaction interaction, Model model, String wpId, String revision) {
 		// System.out.println("Interaction: " + interaction.getElementId());
 		if(pointingTowardsLine(interaction)) {
-			System.out.println("pointing towards line. ignoring this interaction");
-		} else if (regulatesReversibleInteraction(interaction)) {
-			// converted together with the reversible interaction
-		} else {
-			List<Interaction> participatingLines = new ArrayList<Interaction>();
-			participatingLines.add(interaction);
-			// TODO: also use the other lines found by findConnectedLines()
+			// converted together with the line it is connected to
+			return;
+		}
 
-			ArrowHeadType lt = getInteractionType(participatingLines);
-			// System.out.println("  line type: " + lt);
-			if (lt == null) {
-				System.out.println("WARNING - different line types in one interaction");
-			} else if (isReversibleInteraction(interaction)) {
-				// special case - reversible interaction
-				createReversibleInteraction(interaction, model, wpId, revision);
-			} else {
-				Resource intRes = createResource(model, wpId, revision, interaction);
-				String gpmlURL = this.domainName + "/Pathway/" + wpId + "_r" + revision
-						+ "/Interaction/" + interaction.getElementId();
-				Resource gpmlRes = model.createResource(gpmlURL);
-				Map<types, List<PathwayObject>> participants = getParticipants(intRes, participatingLines, lt);
-				int datanodeCount = getDataNodeCount(participants, ObjectType.DATANODE);
-				// System.out.println("  node count: " + datanodeCount);
-				int groupCount = getDataNodeCount(participants, ObjectType.GROUP);
-				// System.out.println("  group count: " + groupCount);
-				boolean addReferences = false;
-				if (groupCount > 0) {
-					// totally unsupported at this moment
-				} else if (lt.equals(ArrowHeadType.CATALYSIS)) {
-					if (datanodeCount > 0) {
-						intRes.addProperty(RDF.type, Wp.DirectedInteraction);
-						intRes.addProperty(RDF.type, Wp.Catalysis);
-						intRes.addProperty(RDF.type, Wp.Interaction);
-						intRes.addProperty(DCTerms.isPartOf, convertor.pwyRes);
-						intRes.addProperty(Wp.isAbout, gpmlRes);
-						for (PathwayObject node : participants.get(types.SOURCE)) {
-							Resource nodeRes = getResourceForID(model, wpId, revision, node.getElementId());
-							if (nodeRes != null) {
-								intRes.addProperty(Wp.source, nodeRes);
-								intRes.addProperty(Wp.participants, nodeRes);
-								nodeRes.addProperty(DCTerms.isPartOf, intRes);
-								addReferences = true;
-							}
-						}
-						for (PathwayObject node : participants.get(types.TARGET)) {
-							Resource nodeRes = getResourceForID(model, wpId, revision, node.getElementId());
-							if (nodeRes != null) {
-								intRes.addProperty(Wp.target, nodeRes);
-								intRes.addProperty(Wp.participants, nodeRes);
-								nodeRes.addProperty(DCTerms.isPartOf, intRes);
-								addReferences = true;
-							}
-						}
-						for (PathwayObject node : participants.get(types.OTHER)) {
-							Resource nodeRes = getResourceForID(model, wpId, revision, node.getElementId());
-							if (nodeRes != null) {
-								intRes.addProperty(Wp.participants, nodeRes);
-								nodeRes.addProperty(DCTerms.isPartOf, intRes);
-								addReferences = true;
-							}
-						}
-					}
-				} else if (lt.equals(ArrowHeadType.BINDING) ||
-						   lt.equals(ArrowHeadType.CONVERSION) ||
-						   lt.equals(ArrowHeadType.DIRECTED) ||
-						   lt.equals(ArrowHeadType.INHIBITION) ||
-						   lt.equals(ArrowHeadType.STIMULATION) ||
-						   lt.equals(ArrowHeadType.TRANSLOCATION) ||
-						   lt.equals(ArrowHeadType.TRANSCRIPTION_TRANSLATION)) {
-					if (datanodeCount > 0) {
-						intRes.addProperty(RDF.type, Wp.Interaction);
-						intRes.addProperty(DCTerms.isPartOf, convertor.pwyRes);
-						intRes.addProperty(RDF.type, Wp.DirectedInteraction);
-						intRes.addProperty(Wp.isAbout, gpmlRes);
-						if (lt.equals(ArrowHeadType.BINDING)) intRes.addProperty(RDF.type, Wp.Binding);
-						if (lt.equals(ArrowHeadType.CONVERSION)) intRes.addProperty(RDF.type, Wp.Conversion);
-						if (lt.equals(ArrowHeadType.INHIBITION)) intRes.addProperty(RDF.type, Wp.Inhibition);
-						if (lt.equals(ArrowHeadType.STIMULATION)) intRes.addProperty(RDF.type, Wp.Stimulation);
-						if (lt.equals(ArrowHeadType.TRANSLOCATION)) intRes.addProperty(RDF.type, Wp.Translocation);
-						if (lt.equals(ArrowHeadType.TRANSCRIPTION_TRANSLATION)) intRes.addProperty(RDF.type, Wp.TranscriptionTranslation);
-						for (PathwayObject node : participants.get(types.SOURCE)) {
-							Resource nodeRes = getResourceForID(model, wpId, revision, node.getElementId());
-							if (nodeRes != null) {
-								intRes.addProperty(Wp.source, nodeRes);
-								intRes.addProperty(Wp.participants, nodeRes);
-								nodeRes.addProperty(DCTerms.isPartOf, intRes);
-								addReferences = true;
-							}
-						}
-						for (PathwayObject node : participants.get(types.TARGET)) {
-							Resource nodeRes = getResourceForID(model, wpId, revision, node.getElementId());
-							if (nodeRes != null) {
-								intRes.addProperty(Wp.target, nodeRes);
-								intRes.addProperty(Wp.participants, nodeRes);
-								nodeRes.addProperty(DCTerms.isPartOf, intRes);
-								addReferences = true;
-							}
-						}
-						for (PathwayObject node : participants.get(types.OTHER)) {
-							Resource nodeRes = getResourceForID(model, wpId, revision, node.getElementId());
-							if (nodeRes != null) {
-								intRes.addProperty(Wp.participants, nodeRes);
-								nodeRes.addProperty(DCTerms.isPartOf, intRes);
-								addReferences = true;
-							}
-						}
-					}
-				} else if (lt.equals(ArrowHeadType.UNDIRECTED)) {
-					if (datanodeCount > 0) {
-						intRes.addProperty(RDF.type, Wp.Interaction);
-						intRes.addProperty(DCTerms.isPartOf, convertor.pwyRes);
-						intRes.addProperty(Wp.isAbout, gpmlRes);
-						for (PathwayObject node : participants.get(types.SOURCE)) {
-							Resource nodeRes = getResourceForID(model, wpId, revision, node.getElementId());
-							intRes.addProperty(Wp.participants, nodeRes);
-							nodeRes.addProperty(DCTerms.isPartOf, intRes);
-							addReferences = true;
-						}
-						for (PathwayObject node : participants.get(types.TARGET)) {
-							Resource nodeRes = getResourceForID(model, wpId, revision, node.getElementId());
-							intRes.addProperty(Wp.participants, nodeRes);
-							nodeRes.addProperty(DCTerms.isPartOf, intRes);
-							addReferences = true;
-						}
-						for (PathwayObject node : participants.get(types.OTHER)) {
-							Resource nodeRes = getResourceForID(model, wpId, revision, node.getElementId());
-							if (nodeRes != null) {
-								intRes.addProperty(Wp.participants, nodeRes);
-								nodeRes.addProperty(DCTerms.isPartOf, intRes);
-								addReferences = true;
-							}
-						}
-					}
-				}
+		List<Interaction> participatingLines = new ArrayList<Interaction>();
+		participatingLines.add(interaction);
+		List<Interaction> regLines = new ArrayList<Interaction>();
+		findConnectedLines(interaction, participatingLines, regLines);
 
-				if (addReferences) {
-					addIdentifier(interaction, model, intRes);
-					addReferences(interaction, model, intRes);
+		ArrowHeadType lt = getInteractionType(participatingLines);
+		if (lt == null) {
+			System.out.println("WARNING - different line types in one interaction");
+			return;
+		}
+		if (isReversibleInteraction(interaction, participatingLines)) {
+			// special case - reversible interaction
+			createReversibleInteraction(interaction, model, wpId, revision, regLines);
+			return;
+		}
+		if (participatingLines.size() > 1) {
+			for (Interaction l : participatingLines) {
+				if (isReversible(l)) {
+					System.out.println("WARNING - at least one of the participating lines is reversible, so we cannot resolve the interaction: " + interaction.getElementId());
+					return;
 				}
 			}
 		}
+
+		List<Resource> source = new ArrayList<Resource>();
+		List<Resource> target = new ArrayList<Resource>();
+		boolean hasGroup = false;
+		for (Interaction l : participatingLines) {
+			hasGroup = hasGroup || l.getStartElementRef() instanceof Group || l.getEndElementRef() instanceof Group;
+			addParticipant(l.getStartElementRef(), l.getStartArrowHeadType(), source, target);
+			addParticipant(l.getEndElementRef(), l.getEndArrowHeadType(), source, target);
+		}
+
+		boolean directed = !lt.equals(ArrowHeadType.UNDIRECTED);
+		boolean hasParticipants = source.size() > 0 || target.size() > 0;
+		if (directed && hasGroup) {
+			// groups are not supported as participant at this moment
+			hasParticipants = source.size() > 0 && target.size() > 0;
+		}
+		// without participants, only keep the interaction if it is regulated
+		if (!hasParticipants && !isRegulated(regLines)) return;
+
+		String url = this.domainName + "/Pathway/" + wpId + "_r" + revision + "/WP/Interaction/" + interaction.getElementId();
+		Resource intRes = model.createResource(url);
+		intRes.addProperty(RDF.type, Wp.Interaction);
+		if (directed) {
+			intRes.addProperty(RDF.type, Wp.DirectedInteraction);
+			Resource resLt = getLineTypeResource(lt);
+			if (resLt != null) intRes.addProperty(RDF.type, resLt);
+		}
+		intRes.addProperty(DCTerms.isPartOf, convertor.pwyRes);
+
+		for (Interaction l : participatingLines) {
+			intRes.addProperty(Wp.isAbout, model.createResource(this.domainName + "/Pathway/" + wpId + "_r" + revision + "/Interaction/" + l.getElementId()));
+			addReferences(l, model, intRes);
+		}
+		addIdentifier(interaction, model, intRes);
+
+		for (Resource r : source) {
+			intRes.addProperty(Wp.participants, r);
+			if (directed) intRes.addProperty(Wp.source, r);
+			r.addProperty(DCTerms.isPartOf, intRes);
+		}
+		for (Resource r : target) {
+			intRes.addProperty(Wp.participants, r);
+			intRes.addProperty(Wp.target, r);
+			r.addProperty(DCTerms.isPartOf, intRes);
+		}
+
+		for (Interaction l : regLines) {
+			if (!isReversible(l)) {
+				String regUrl = this.domainName + "/Pathway/" + wpId + "_r" + revision + "/WP/Interaction/" + l.getElementId();
+				createRegInt(l, model, wpId, revision, intRes, regUrl);
+			} else {
+				System.out.println("regulating line is reversible - not allowed " + l.getElementId());
+			}
+		}
+	}
+
+	// adds the data node at one end of a line to the sources or targets, depending on the arrow head
+	private void addParticipant(LinkableTo ref, ArrowHeadType arrowHead, List<Resource> source, List<Resource> target) {
+		if (ref == null) return;
+		Resource res = this.convertor.datanodes.get(ref.getElementId());
+		if (res == null) return;
+		if (arrowHead.equals(ArrowHeadType.UNDIRECTED)) {
+			source.add(res);
+		} else {
+			target.add(res);
+		}
+	}
+
+	// checks if at least one of the regulating lines will be converted
+	private boolean isRegulated(List<Interaction> regLines) {
+		for (Interaction l : regLines) {
+			if (!isReversible(l) && getRegulator(l) != null) return true;
+		}
+		return false;
+	}
+
+	// returns the regulator: one end of the line is the anchor, the other end is the regulator
+	private Resource getRegulator(Interaction l) {
+		if (l.getStartElementRef() == null || l.getEndElementRef() == null) return null;
+		LinkableTo regulatorRef = l.getStartElementRef() instanceof Anchor ? l.getEndElementRef() : l.getStartElementRef();
+		return this.convertor.datanodes.get(regulatorRef.getElementId());
 	}
 
 	// finds the lines that are connected to the anchors of the given interaction
@@ -276,7 +232,7 @@ public class InteractionConvertor {
 		}
 	}
 
-	private void createReversibleInteraction(Interaction l, Model model, String wpId, String revision) {
+	private void createReversibleInteraction(Interaction l, Model model, String wpId, String revision, List<Interaction> regLines) {
 		Resource resStart1 = this.convertor.datanodes.get(l.getStartElementRef().getElementId());
 		Resource resEnd1 = this.convertor.datanodes.get(l.getEndElementRef().getElementId());
 		Resource gpmlRes = model.createResource(this.domainName + "/Pathway/" + wpId + "_r" + revision + "/Interaction/" + l.getElementId());
@@ -317,8 +273,6 @@ public class InteractionConvertor {
 		addReferences(l, model, intRes);
 		addReferences(l, model, intRes2);
 
-		List<Interaction> regLines = new ArrayList<Interaction>();
-		findConnectedLines(l, new ArrayList<Interaction>(), regLines);
 		for(Interaction regLine : regLines) {
 			if(!isReversible(regLine)) {
 				String regUrl = this.domainName + "/Pathway/" + wpId + "_r" + revision + "/WP/Interaction/" + regLine.getElementId();
@@ -331,33 +285,29 @@ public class InteractionConvertor {
 	}
 
 	private void createRegInt(Interaction l, Model model, String wpId, String revision, Resource parentInt, String regUrl) {
-		if(l.getStartElementRef() != null && l.getEndElementRef() != null) {
-			// one end is the anchor, the other end is the regulator
-			LinkableTo regulatorRef = l.getStartElementRef() instanceof Anchor ? l.getEndElementRef() : l.getStartElementRef();
-			Resource regulator = this.convertor.datanodes.get(regulatorRef.getElementId());
-			if(regulator != null) {
-				ArrowHeadType lt = l.getStartArrowHeadType();
-				if(lt.equals(ArrowHeadType.UNDIRECTED)) {
-					lt = l.getEndArrowHeadType();
-				}
-
-				Resource regIntRes = model.createResource(regUrl);
-				regIntRes.addProperty(RDF.type, Wp.Interaction);
-				regIntRes.addProperty(RDF.type, Wp.DirectedInteraction);
-				Resource lineType = getLineTypeResource(lt);
-				if(lineType != null) {
-					regIntRes.addProperty(RDF.type, lineType);
-				}
-				regIntRes.addProperty(DCTerms.isPartOf, convertor.pwyRes);
-				regIntRes.addProperty(Wp.isAbout, model.createResource(this.domainName + "/Pathway/" + wpId + "_r" + revision + "/Interaction/" + l.getElementId()));
-				regIntRes.addProperty(Wp.participants, parentInt);
-				regIntRes.addProperty(Wp.participants, regulator);
-				regIntRes.addProperty(Wp.source, regulator);
-				regIntRes.addProperty(Wp.target, parentInt);
-				regulator.addProperty(DCTerms.isPartOf, regIntRes);
-				addIdentifier(l, model, regIntRes);
-				addReferences(l, model, regIntRes);
+		Resource regulator = getRegulator(l);
+		if(regulator != null) {
+			ArrowHeadType lt = l.getStartArrowHeadType();
+			if(lt.equals(ArrowHeadType.UNDIRECTED)) {
+				lt = l.getEndArrowHeadType();
 			}
+
+			Resource regIntRes = model.createResource(regUrl);
+			regIntRes.addProperty(RDF.type, Wp.Interaction);
+			regIntRes.addProperty(RDF.type, Wp.DirectedInteraction);
+			Resource lineType = getLineTypeResource(lt);
+			if(lineType != null) {
+				regIntRes.addProperty(RDF.type, lineType);
+			}
+			regIntRes.addProperty(DCTerms.isPartOf, convertor.pwyRes);
+			regIntRes.addProperty(Wp.isAbout, model.createResource(this.domainName + "/Pathway/" + wpId + "_r" + revision + "/Interaction/" + l.getElementId()));
+			regIntRes.addProperty(Wp.participants, parentInt);
+			regIntRes.addProperty(Wp.participants, regulator);
+			regIntRes.addProperty(Wp.source, regulator);
+			regIntRes.addProperty(Wp.target, parentInt);
+			regulator.addProperty(DCTerms.isPartOf, regIntRes);
+			addIdentifier(l, model, regIntRes);
+			addReferences(l, model, regIntRes);
 		}
 	}
 
@@ -379,168 +329,16 @@ public class InteractionConvertor {
 	}
 
 	// checks if this is a single reversible line between two data nodes, which is split into two directions
-	private boolean isReversibleInteraction(Interaction interaction) {
-		List<Interaction> participatingLines = new ArrayList<Interaction>();
-		participatingLines.add(interaction);
-		findConnectedLines(interaction, participatingLines, new ArrayList<Interaction>());
+	private boolean isReversibleInteraction(Interaction interaction, List<Interaction> participatingLines) {
 		return participatingLines.size() == 1 && isReversible(interaction) &&
-			getInteractionType(participatingLines) != null &&
 			interaction.getStartElementRef() != null && interaction.getEndElementRef() != null &&
 			this.convertor.datanodes.get(interaction.getStartElementRef().getElementId()) != null &&
 			this.convertor.datanodes.get(interaction.getEndElementRef().getElementId()) != null;
 	}
 
-	// checks if the line is connected to an anchor of a reversible interaction
-	private boolean regulatesReversibleInteraction(Interaction line) {
-		for (LinkableTo ref : new LinkableTo[] { line.getStartElementRef(), line.getEndElementRef() }) {
-			if (ref instanceof Anchor) {
-				Interaction interaction = getInteractionWithAnchor((Anchor)ref);
-				if (interaction != null && isReversibleInteraction(interaction)) return true;
-			}
-		}
-		return false;
-	}
-
-	private int getDataNodeCount(Map<types, List<PathwayObject>> participants, ObjectType objectType) {
-		int count = 0;
-		for (PathwayObject node : participants.get(types.SOURCE))
-			if (node.getObjectType() == objectType) count++; 
-		for (PathwayObject node : participants.get(types.TARGET))
-			if (node.getObjectType() == objectType) count++;
-		for (PathwayObject node : participants.get(types.OTHER))
-			if (node.getObjectType() == objectType) count++;
-		return count;
-	}
-
-	private Resource createResource(Model model, String wpId, String revision, Interaction interaction) {
-		String url = this.domainName + "/Pathway/" + wpId + "_r" + revision
-				+ "/WP/Interaction/" + interaction.getElementId();
-		return model.createResource(url);
-	}
-
-	private Resource getResourceForID(Model model, String wpId, String revision, String elementId) {
-		Resource res = this.convertor.datanodes.get(elementId);
-		if (res != null) return res;
-		// maybe an interaction?
-		for (Interaction interaction : convertor.pathway.getInteractions()) {
-			if (interaction.getElementId().equals(elementId)) {
-				return createResource(model, wpId, revision, interaction);
-			}
-		}
-		return null;
-	}
-
-	private Map<types, List<PathwayObject>> getParticipants(Resource intRes, List<Interaction> participatingLines, ArrowHeadType overallType) {
-		List<PathwayObject> sources = new ArrayList<>();
-		List<PathwayObject> targets = new ArrayList<>();
-		List<PathwayObject> others = new ArrayList<>();
-		// System.out.println("  overall type: " + overallType);
-		for(Interaction interaction : participatingLines) {
-			// System.out.println("  line: " + interaction.getElementId());
-			LinkableTo start = interaction.getStartElementRef();
-			if (start != null) {
-				// System.out.println("    start: " + start.getElementId());
-				PathwayObject pwObj = convertor.pathway.getPathwayObject(start.getElementId());
-				// System.out.println("      type: " + pwObj.getObjectType());
-				if (pwObj instanceof Group || pwObj instanceof DataNode || pwObj instanceof Interaction) {
-					// System.out.println("      node: " + pwObj);
-					if (overallType == ArrowHeadType.UNDIRECTED) {
-						// System.out.println("      other: " + start.getElementId());
-						// everything is just other
-						others.add(pwObj);
-					} else {
-						if (interaction.getStartArrowHeadType() == ArrowHeadType.UNDIRECTED) {
-							// System.out.println("      source: " + start.getElementId());
-							// the node is source
-							sources.add(pwObj);
-						} else {
-							// System.out.println("      target: " + start.getElementId());
-							// the node is target
-							targets.add(pwObj);
-						}
-					}
-				}
-			}
-			LinkableTo end = interaction.getEndElementRef();
-			if (end != null) {
-				// System.out.println("    end: " + end.getElementId());
-				PathwayObject pwObj = convertor.pathway.getPathwayObject(end.getElementId());
-				// System.out.println("      type: " + pwObj.getObjectType());
-				if (pwObj instanceof Anchor) {
-					Interaction targetInternation = getInteractionWithAnchor((Anchor)pwObj);
-					if (targetInternation != null) {
-						// System.out.println("      node: " + targetInternation);
-						if (overallType == ArrowHeadType.UNDIRECTED) {
-							// System.out.println("      other: " + end.getElementId());
-							// everything is just other
-							others.add(targetInternation);
-						} else {
-							if (interaction.getStartArrowHeadType() == ArrowHeadType.UNDIRECTED) {
-								// System.out.println("      target: " + end.getElementId());
-								// the node is target
-								targets.add(targetInternation);
-							} else {
-								// System.out.println("      source: " + end.getElementId());
-								// the node is source
-								sources.add(targetInternation);
-							}
-						}
-					}
-				} else if (pwObj instanceof Group || pwObj instanceof DataNode || pwObj instanceof Interaction) {
-					// System.out.println("      node: " + pwObj);
-					if (overallType == ArrowHeadType.UNDIRECTED) {
-						// System.out.println("      other: " + end.getElementId());
-						// everything is just other
-						others.add(pwObj);
-					} else {
-						if (interaction.getStartArrowHeadType() == ArrowHeadType.UNDIRECTED) {
-							// System.out.println("      target: " + end.getElementId());
-							// the node is target
-							targets.add(pwObj);
-						} else {
-							// System.out.println("      source: " + end.getElementId());
-							// the node is source
-							sources.add(pwObj);
-						}
-					}
-				}
-			}
-		}
-		Map<types, List<PathwayObject>> participants = new HashMap<>();
-		participants.put(types.SOURCE, sources);
-		participants.put(types.TARGET, targets);
-		participants.put(types.OTHER, others);
-		return participants;
-	}
-
-	// Returns the Interaction of which the given anchor is part.
-	private Interaction getInteractionWithAnchor(Anchor anchor) {
-		for (Interaction interaction : convertor.pathway.getInteractions()) {
-			if (interaction.hasAnchor(anchor)) return interaction;
-		}
-		return null;
-	}
-	
 	// check if line is pointing towards another line - will be handled with baseline
 	private boolean pointingTowardsLine(Interaction interaction) {
-		boolean ignore = false;
-		if(interaction.getStartElementRef() != null) {
-			PathwayObject elem = this.convertor.pathway.getPathwayObject(interaction.getStartElementRef().getElementId());
-			if(elem == null) {
-				// TODO: it is an anchor / hopefully? bug?
-				// ignore line
-				ignore = true;
-			}
-		}	
-		if(interaction.getEndElementRef() != null) {
-			PathwayObject elem = this.convertor.pathway.getPathwayObject(interaction.getEndElementRef().getElementId());
-			if(elem == null) {
-				// TODO: it is an anchor / hopefully? bug?
-				// ignore line
-				ignore = true;
-			}
-		}
-		return ignore;
+		return interaction.getStartElementRef() instanceof Anchor || interaction.getEndElementRef() instanceof Anchor;
 	}
 
 	private static ArrowHeadType getInteractionType(List<Interaction> participatingLines) {
