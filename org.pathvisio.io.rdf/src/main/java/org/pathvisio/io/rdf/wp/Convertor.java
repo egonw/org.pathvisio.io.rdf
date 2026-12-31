@@ -212,7 +212,7 @@ public class Convertor {
 		for (CitationRef ref : pathway.getCitationRefs()) {
 			Xref citationXref = ref.getCitation().getXref();
 			String fullName = citationXref.getDataSource().getFullName();
-			if ("PubMed".equals(fullName) || "DOI".equals(fullName)) {
+			if ("PubMed".equals(fullName) || "DOI".equals(fullName) || "ISBN".equals(fullName)) {
 				addCitation(model, pwyRes, citationXref);
 			}
 		}
@@ -261,6 +261,17 @@ public class Convertor {
 			resource.addProperty(DCTerms.references, doiResource);
 			resource.addProperty(CITO.cites, doiResource);
 			this.pwyRes.addProperty(CITO.cites, doiResource);
+		} else if ("ISBN".equals(fullName)) {
+			String isbn = citationXref.getId().replaceAll("[- ]", "");
+			Resource isbnResource = model.createResource(Utils.IDENTIFIERS_ORG_URL + "/isbn/" + isbn);
+			isbnResource.addProperty(RDF.type, Wp.PublicationReference);
+			isbnResource.addProperty(DC.source, fullName);
+			isbnResource.addLiteral(DCTerms.identifier, isbn);
+			isbnResource.addProperty(FOAF.page, isbnResource);
+			isbnResource.addProperty(DCTerms.isPartOf, resource);
+			resource.addProperty(DCTerms.references, isbnResource);
+			resource.addProperty(CITO.cites, isbnResource);
+			this.pwyRes.addProperty(CITO.cites, isbnResource);
 		}
 	}
 

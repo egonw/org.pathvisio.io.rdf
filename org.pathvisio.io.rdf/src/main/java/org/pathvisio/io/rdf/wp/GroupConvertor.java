@@ -126,7 +126,7 @@ public class GroupConvertor {
 				for (CitationRef ref : group.getCitationRefs()) {
 					Xref citationXref = ref.getCitation().getXref();
 					String fullName = citationXref.getDataSource().getFullName();
-					if ("PubMed".equals(fullName) || "DOI".equals(fullName)) {
+					if ("PubMed".equals(fullName) || "DOI".equals(fullName) || "ISBN".equals(fullName)) {
 						this.convertor.addCitation(model, groupRes, citationXref);
 						this.convertor.addCitation(model, complexBinding, citationXref);
 					}

@@ -155,7 +155,7 @@ public class DataNodeConvertor {
 						for (CitationRef ref : elem.getCitationRefs()) {
 							Xref citationXref = ref.getCitation().getXref();
 							String fullName = citationXref.getDataSource().getFullName();
-							if ("PubMed".equals(fullName) || "DOI".equals(fullName)) {
+							if ("PubMed".equals(fullName) || "DOI".equals(fullName) || "ISBN".equals(fullName)) {
 								this.convertor.addCitation(model, datanodeRes, citationXref);
 							}
 						}
