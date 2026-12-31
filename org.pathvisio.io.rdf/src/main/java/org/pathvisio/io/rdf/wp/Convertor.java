@@ -57,6 +57,7 @@ public class Convertor {
 	InteractionConvertor interactionConvertor;
 	GroupConvertor groupConvertor;
 	org.pathvisio.io.rdf.wp.plugin.bridgedb.PublicationXrefConvertor bridgedbPublicationXrefConvertor;
+	org.pathvisio.io.rdf.wp.plugin.communities.PathwayConvertor communitiesPathwayConvertor;
 
 	// cached things
 	String domainName;
@@ -74,6 +75,7 @@ public class Convertor {
 		interactionConvertor = new InteractionConvertor(this, domainName, mapper);
 		groupConvertor = new GroupConvertor(this, domainName, mapper);
 		bridgedbPublicationXrefConvertor = new org.pathvisio.io.rdf.wp.plugin.bridgedb.PublicationXrefConvertor(mapper);
+		communitiesPathwayConvertor = new org.pathvisio.io.rdf.wp.plugin.communities.PathwayConvertor();
 	}
 
 	public Model asRDF() {
@@ -199,6 +201,11 @@ public class Convertor {
 					model.createResource("http://vocabularies.wikipathways.org/wp#Curation:Homology_Converted")
 				);
 			}
+		}
+
+		// community tags
+		if (this.communitiesPathwayConvertor.isEnabled()) {
+			this.communitiesPathwayConvertor.convertPathway(wpId, model, pwyRes);
 		}
 
 		// references

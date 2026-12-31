@@ -45,7 +45,8 @@ public class CreateWPRDF {
 		final Options options = new Options();
 		options.addOption(new Option("h", "help", false, "Display the help information."));
 		options.addOption(new Option("r", "revision", true, "Revision of the pathway."));
-		options.addOption(new Option("p", "plugins", true, "Comma-separated list of plugins."));
+		options.addOption(new Option("p", "plugins", true, "Comma-separated list of plugins: bridgedb, communities."));
+		options.addOption(new Option("c", "communities", true, "Folder with the community files, for the communities plugin."));
 
 		CommandLineParser parser = new DefaultParser();
 		CommandLine cmd = parser.parse(options, args);
@@ -61,6 +62,8 @@ public class CreateWPRDF {
 			activePlugins = Arrays.asList(cmd.getOptionValue('p').split(","));
 			System.setProperty("rdf.plugins", cmd.getOptionValue('p'));
 		}
+
+		if (cmd.hasOption("c")) System.setProperty("rdf.communities", cmd.getOptionValue('c'));
 
 		args = cmd.getArgs();
         String gpmlFile = args[0];
