@@ -19,6 +19,7 @@ import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.Resource;
 import org.apache.jena.vocabulary.DCTerms;
 import org.apache.jena.vocabulary.RDF;
+import org.bridgedb.Xref;
 import org.pathvisio.io.rdf.ontologies.Gpml;
 import org.pathvisio.libgpml.model.Interaction;
 import org.pathvisio.libgpml.model.LineElement.Anchor;
@@ -54,10 +55,14 @@ public class InteractionConvertor {
 		intRes.addLiteral(Gpml.ZORDER, interaction.getZOrder());
 		intRes.addLiteral(Gpml.CONNECTOR_TYPE, interaction.getConnectorType().getName());
 		
-		if(interaction.getXref() != null && interaction.getXref().getId() != null && interaction.getXref().getDataSource() != null) {
-			intRes.addLiteral(Gpml.XREF_ID, interaction.getXref().getId());
-			intRes.addLiteral(Gpml.XREF_DATASOURCE, interaction.getXref().getDataSource().getFullName());
-		}
+		// also output empty identifiers and data sources, as in the GPML
+		Xref xref = interaction.getXref();
+		intRes.addLiteral(Gpml.XREF_ID,
+			xref == null || xref.getId() == null ? "" : xref.getId()
+		);
+		intRes.addLiteral(Gpml.XREF_DATASOURCE,
+			xref == null || xref.getDataSource() == null ? "" : xref.getDataSource().getFullName()
+		);
 
 		for(Anchor a : interaction.getAnchors()) {
 			anchorConvertor.convertAnchor(a, model, intRes, wpId, revision);

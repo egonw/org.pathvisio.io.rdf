@@ -81,10 +81,14 @@ public class DataNodeConvertor {
 		datanodeRes.addLiteral(Gpml.TYPE, elem.getType().getName());
 		datanodeRes.addLiteral(Gpml.COLOR, Utils.colorToHex(elem.getTextColor()));
 
-		if(elem.getXref() != null && elem.getXref().getId() != null && elem.getXref().getDataSource() != null) {
-			datanodeRes.addLiteral(Gpml.XREF_ID, elem.getXref().getId());
-			datanodeRes.addLiteral(Gpml.XREF_DATASOURCE, elem.getXref().getDataSource().getFullName());
-		}
+		// also output empty identifiers and data sources, as in the GPML
+		Xref xref = elem.getXref();
+		datanodeRes.addLiteral(Gpml.XREF_ID,
+			xref == null || xref.getId() == null ? "" : xref.getId()
+		);
+		datanodeRes.addLiteral(Gpml.XREF_DATASOURCE,
+			xref == null || xref.getDataSource() == null ? "" : xref.getDataSource().getFullName()
+		);
 
 		for(Comment c : elem.getComments()) {
 			commentConvertor.parseCommentGpml(c, model, datanodeRes);
