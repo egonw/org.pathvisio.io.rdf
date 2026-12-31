@@ -41,9 +41,13 @@ public class DataNodeConvertor {
 		Xref xref = elem.getXref();
 		switch (elem.getType().getName()) {
 		case "GeneProduct":
+			try { BridgeDbIDMapper.getUnifiedIdentifiers(model, mapper, xref, datanodeRes);
+			} catch(Exception exception) {} // ignore
 			break;
 
 		case "Protein":
+			try { BridgeDbIDMapper.getUnifiedIdentifiers(model, mapper, xref, datanodeRes);
+			} catch(Exception exception) {} // ignore
 			break;
 
 		case "Metabolite":
@@ -52,12 +56,17 @@ public class DataNodeConvertor {
 			break;
 
 		case "RNA":
+			try { BridgeDbIDMapper.getUnifiedIdentifiers(model, mapper, xref, datanodeRes);
+			} catch(Exception exception) {} // ignore
 			break;
 
 		case "Pathway":
+			// TODO: unified identifiers (e.g. for Reactome pathways!)
 			break;
 
 		case "Complex":
+			try { BridgeDbIDMapper.getUnifiedIdentifiers(model, mapper, xref, datanodeRes);
+			} catch(Exception exception) {} // ignore
 			break;
 
 		default:

@@ -100,10 +100,16 @@ public class DataNodeConvertor {
 							switch (elem.getType().getName()) {
 							case "GeneProduct":
 								datanodeRes.addProperty(RDF.type, Wp.GeneProduct);
+								if (this.bridgedbDataNodeConvertor.isEnabled()) {
+									this.bridgedbDataNodeConvertor.convertDataNode(elem, model, datanodeRes);
+								}
 								break;
 								
 							case "Protein":
 								datanodeRes.addProperty(RDF.type, Wp.Protein);
+								if (this.bridgedbDataNodeConvertor.isEnabled()) {
+									this.bridgedbDataNodeConvertor.convertDataNode(elem, model, datanodeRes);
+								}
 								break;
 								
 							case "Metabolite":
@@ -115,6 +121,9 @@ public class DataNodeConvertor {
 								
 							case "RNA":
 								datanodeRes.addProperty(RDF.type, Wp.Rna);
+								if (this.bridgedbDataNodeConvertor.isEnabled()) {
+									this.bridgedbDataNodeConvertor.convertDataNode(elem, model, datanodeRes);
+								}
 								break;
 
 							case "Pathway":
@@ -123,6 +132,9 @@ public class DataNodeConvertor {
 
 							case "Complex":
 								datanodeRes.addProperty(RDF.type, Wp.Complex);
+								if (this.bridgedbDataNodeConvertor.isEnabled()) {
+									this.bridgedbDataNodeConvertor.convertDataNode(elem, model, datanodeRes);
+								}
 								break;
 
 							default:
