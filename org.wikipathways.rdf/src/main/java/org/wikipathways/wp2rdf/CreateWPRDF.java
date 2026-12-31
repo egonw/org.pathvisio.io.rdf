@@ -18,6 +18,10 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.Properties;
 
 import org.apache.commons.cli.CommandLine;
 import org.apache.commons.cli.CommandLineParser;
@@ -27,9 +31,12 @@ import org.apache.commons.cli.Option;
 import org.apache.commons.cli.Options;
 import org.apache.jena.rdf.model.Model;
 import org.bridgedb.DataSource;
+import org.bridgedb.IDMapperStack;
 import org.bridgedb.Xref;
 import org.bridgedb.bio.DataSourceTxt;
+import org.pathvisio.io.rdf.utils.Utils;
 import org.pathvisio.io.rdf.wp.Convertor;
+import org.pathvisio.io.rdf.wp.plugin.bridgedb.BridgeDbIDMapper;
 import org.pathvisio.libgpml.model.PathwayModel;
 
 public class CreateWPRDF {
@@ -38,6 +45,7 @@ public class CreateWPRDF {
 		final Options options = new Options();
 		options.addOption(new Option("h", "help", false, "Display the help information."));
 		options.addOption(new Option("r", "revision", true, "Revision of the pathway."));
+		options.addOption(new Option("p", "plugins", true, "Comma-separated list of plugins."));
 
 		CommandLineParser parser = new DefaultParser();
 		CommandLine cmd = parser.parse(options, args);
@@ -46,6 +54,12 @@ public class CreateWPRDF {
 			HelpFormatter formatter = new HelpFormatter();
 			formatter.printHelp("CreateWPRDF [GPML] [RDF]", options);
 			System.exit(0);
+		}
+
+		List<String> activePlugins = Collections.emptyList();
+		if (cmd.hasOption("p")) {
+			activePlugins = Arrays.asList(cmd.getOptionValue('p').split(","));
+			System.setProperty("rdf.plugins", cmd.getOptionValue('p'));
 		}
 
 		args = cmd.getArgs();
@@ -65,8 +79,12 @@ public class CreateWPRDF {
 		pathway.getPathway().setXref(new Xref(wpid, wpSource));
 		if (cmd.hasOption('r')) pathway.getPathway().setVersion(cmd.getOptionValue('r'));
 
+		// create a BridgeDb mapper stack (if)
+		IDMapperStack mapper = null;
+		if (activePlugins.contains("bridgedb")) mapper = maps();
+
 		// convert the content
-		Model model = new Convertor(pathway).asRDF();
+		Model model = new Convertor(pathway, Utils.WP_RDF_URL, mapper).asRDF();
 
 		// serialize RDF
 		model.setNsPrefix("biopax", "http://www.biopax.org/release/biopax-level3.owl#");
@@ -91,5 +109,18 @@ public class CreateWPRDF {
         output.flush();
         output.close();
 	}
-	
+
+	// from WPREST2RDF.maps() in GPML2RDF, but this fails when there are no mapping files
+	private static IDMapperStack maps() throws Exception {
+		final Properties prop = new Properties();
+		String derbyFolder = "/tmp/" + System.getProperty("OPSBRIDGEDB", "OPSBRIDGEDB");
+		if (new File(derbyFolder).exists()) {
+			prop.load(new FileInputStream(derbyFolder + "/config.properties"));
+			IDMapperStack mapper = BridgeDbIDMapper.createBridgeDbMapper(prop);
+			if (mapper.getSize() == 0) throw new Exception("No BridgeDb mapping files in " + prop.getProperty("bridgefiles"));
+			return mapper;
+		}
+		throw new Exception("BridgeDb config file folder does not exist: " + derbyFolder);
+	}
+
 }
