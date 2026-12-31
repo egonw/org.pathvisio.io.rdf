@@ -28,6 +28,7 @@ import org.bridgedb.IDMapperStack;
 import org.pathvisio.io.rdf.ontologies.Gpml;
 import org.pathvisio.io.rdf.utils.Utils;
 import org.pathvisio.libgpml.model.DataNode;
+import org.pathvisio.libgpml.model.GraphicalLine;
 import org.pathvisio.libgpml.model.Group;
 import org.pathvisio.libgpml.model.Interaction;
 import org.pathvisio.libgpml.model.Label;
@@ -46,6 +47,7 @@ public class Convertor {
 	LabelConvertor labelConvertor;
 	ShapeConvertor shapeConvertor;
 	InteractionConvertor interactionConvertor;
+	GraphicalLineConvertor graphicalLineConvertor;
 	GroupConvertor groupConvertor;
 
 	// cached things
@@ -64,6 +66,7 @@ public class Convertor {
 		labelConvertor = new LabelConvertor(this);
 		shapeConvertor = new ShapeConvertor(this);
 		interactionConvertor = new InteractionConvertor(this);
+		graphicalLineConvertor = new GraphicalLineConvertor(this);
 		groupConvertor = new GroupConvertor(this);
 	}
 
@@ -80,6 +83,7 @@ public class Convertor {
 		generateLabelResources(pathway.getLabels(), model);
 		generateShapeResources(pathway.getShapes(), model);
 		generateInteractionResources(pathway.getInteractions(), model);
+		generateGraphicalLineResources(pathway.getGraphicalLines(), model);
 		generateGroupResources(pathway.getGroups(), model);
 		
 		return model;
@@ -100,6 +104,15 @@ public class Convertor {
 
 		for (Interaction interaction : interactions) {
 			interactionConvertor.convertInteraction(interaction, model, wpId, revision);
+		}
+	}
+
+	private void generateGraphicalLineResources(List<GraphicalLine> graphicalLines, Model model) {
+		String wpId = this.pathway.getPathway().getXref().getId();
+		String revision = Utils.getRevisionFromVersion(wpId, pathway.getPathway().getVersion());
+
+		for (GraphicalLine graphicalLine : graphicalLines) {
+			graphicalLineConvertor.convertGraphicalLine(graphicalLine, model, wpId, revision);
 		}
 	}
 
