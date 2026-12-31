@@ -78,41 +78,20 @@ public class InteractionConvertor {
 		// System.out.println("Interaction: " + interaction.getElementId());
 		if(pointingTowardsLine(interaction)) {
 			System.out.println("pointing towards line. ignoring this interaction");
+		} else if (regulatesReversibleInteraction(interaction)) {
+			// converted together with the reversible interaction
 		} else {
 			List<Interaction> participatingLines = new ArrayList<Interaction>();
 			participatingLines.add(interaction);
-			List<Interaction> regLines = new ArrayList<Interaction>();
-			
-			for (Anchor a : interaction.getAnchors()) {
-				// System.out.println("  anchor: " + a.getElementId());
-				for (Interaction currLine : this.convertor.pathway.getInteractions()) {
-					if (currLine.getObjectType().equals(ObjectType.INTERACTION)) {
-						if (currLine.getStartElementRef() != null) {
-							if(currLine.getStartElementRef().equals(a.getElementId())) {
-								if(currLine.getStartArrowHeadType().equals(ArrowHeadType.UNDIRECTED)) {
-									if(!participatingLines.contains(currLine)) participatingLines.add(currLine);
-								} else {
-									if(!regLines.contains(currLine)) regLines.add(currLine);
-								}
-							} 
-						}
-						if(currLine.getEndElementRef() != null) {
-							if(currLine.getEndElementRef().equals(a.getElementId())) {
-								if(currLine.getEndArrowHeadType().equals(ArrowHeadType.UNDIRECTED)) {
-									if(!participatingLines.contains(currLine)) participatingLines.add(currLine);
-								} else {
-									if(!regLines.contains(currLine)) regLines.add(currLine);
-								}
-							}
-						}
-					}
-				}
-			}
+			// TODO: also use the other lines found by findConnectedLines()
 
 			ArrowHeadType lt = getInteractionType(participatingLines);
 			// System.out.println("  line type: " + lt);
 			if (lt == null) {
 				System.out.println("WARNING - different line types in one interaction");
+			} else if (isReversibleInteraction(interaction)) {
+				// special case - reversible interaction
+				createReversibleInteraction(interaction, model, wpId, revision);
 			} else {
 				Resource intRes = createResource(model, wpId, revision, interaction);
 				String gpmlURL = this.domainName + "/Pathway/" + wpId + "_r" + revision
@@ -233,34 +212,193 @@ public class InteractionConvertor {
 					}
 				}
 
-				// identifier
-				Xref xref = interaction.getXref();
-				if (addReferences && xref != null && xref.getId() != null && xref.getDataSource() != null) {
-					if (xref.getId().trim().length() > 0) {
-						// add the Dublin Code info
-						String xrefid = xref.getId().replace(" ", "_");
-						String dataSource = xref.getDataSource().getFullName();
-						intRes.addLiteral(DC.source, dataSource);
-						intRes.addLiteral(DCTerms.identifier, xrefid);
-
-						if (this.bridgedbInteractionConvertor.isEnabled()) {
-							this.bridgedbInteractionConvertor.convertInteraction(interaction, model, intRes);
-						}
-					}
-				}
-
-				// references
 				if (addReferences) {
-					for (CitationRef ref : interaction.getCitationRefs()) {
-						Xref citationXref = ref.getCitation().getXref();
-						String fullName = citationXref.getDataSource().getFullName();
-						if ("PubMed".equals(fullName) || "DOI".equals(fullName)) {
-							this.convertor.addCitation(model, intRes, citationXref);
+					addIdentifier(interaction, model, intRes);
+					addReferences(interaction, model, intRes);
+				}
+			}
+		}
+	}
+
+	// finds the lines that are connected to the anchors of the given interaction
+	private void findConnectedLines(Interaction interaction, List<Interaction> participatingLines, List<Interaction> regLines) {
+		for (Anchor a : interaction.getAnchors()) {
+			// System.out.println("  anchor: " + a.getElementId());
+			for (Interaction currLine : this.convertor.pathway.getInteractions()) {
+				if (currLine.getObjectType().equals(ObjectType.INTERACTION)) {
+					if (currLine.getStartElementRef() != null) {
+						if(currLine.getStartElementRef().getElementId().equals(a.getElementId())) {
+							if(currLine.getStartArrowHeadType().equals(ArrowHeadType.UNDIRECTED)) {
+								if(!participatingLines.contains(currLine)) participatingLines.add(currLine);
+							} else {
+								if(!regLines.contains(currLine)) regLines.add(currLine);
+							}
+						} 
+					}
+					if(currLine.getEndElementRef() != null) {
+						if(currLine.getEndElementRef().getElementId().equals(a.getElementId())) {
+							if(currLine.getEndArrowHeadType().equals(ArrowHeadType.UNDIRECTED)) {
+								if(!participatingLines.contains(currLine)) participatingLines.add(currLine);
+							} else {
+								if(!regLines.contains(currLine)) regLines.add(currLine);
+							}
 						}
 					}
 				}
 			}
 		}
+	}
+
+	private void addIdentifier(Interaction interaction, Model model, Resource intRes) {
+		Xref xref = interaction.getXref();
+		if (xref != null && xref.getId() != null && xref.getDataSource() != null) {
+			if (xref.getId().trim().length() > 0) {
+				// add the Dublin Code info
+				String xrefid = xref.getId().replace(" ", "_");
+				String dataSource = xref.getDataSource().getFullName();
+				intRes.addLiteral(DC.source, dataSource);
+				intRes.addLiteral(DCTerms.identifier, xrefid);
+
+				if (this.bridgedbInteractionConvertor.isEnabled()) {
+					this.bridgedbInteractionConvertor.convertInteraction(interaction, model, intRes);
+				}
+			}
+		}
+	}
+
+	private void addReferences(Interaction interaction, Model model, Resource intRes) {
+		for (CitationRef ref : interaction.getCitationRefs()) {
+			Xref citationXref = ref.getCitation().getXref();
+			String fullName = citationXref.getDataSource().getFullName();
+			if ("PubMed".equals(fullName) || "DOI".equals(fullName)) {
+				this.convertor.addCitation(model, intRes, citationXref);
+			}
+		}
+	}
+
+	private void createReversibleInteraction(Interaction l, Model model, String wpId, String revision) {
+		Resource resStart1 = this.convertor.datanodes.get(l.getStartElementRef().getElementId());
+		Resource resEnd1 = this.convertor.datanodes.get(l.getEndElementRef().getElementId());
+		Resource gpmlRes = model.createResource(this.domainName + "/Pathway/" + wpId + "_r" + revision + "/Interaction/" + l.getElementId());
+
+		String url = this.domainName + "/Pathway/" + wpId + "_r" + revision + "/WP/Interaction/" + l.getElementId() + "_1";
+		Resource intRes = model.createResource(url);
+		intRes.addProperty(RDF.type, Wp.Interaction);
+		intRes.addProperty(RDF.type, Wp.DirectedInteraction);
+		Resource lineType = getLineTypeResource(l.getEndArrowHeadType());
+		if(lineType != null) intRes.addProperty(RDF.type, lineType);
+		intRes.addProperty(DCTerms.isPartOf, convertor.pwyRes);
+		intRes.addProperty(Wp.isAbout, gpmlRes);
+		intRes.addProperty(Wp.participants, resStart1);
+		intRes.addProperty(Wp.source, resStart1);
+		resStart1.addProperty(DCTerms.isPartOf, intRes);
+		intRes.addProperty(Wp.participants, resEnd1);
+		intRes.addProperty(Wp.target, resEnd1);
+		resEnd1.addProperty(DCTerms.isPartOf, intRes);
+
+		String url2 = this.domainName + "/Pathway/" + wpId + "_r" + revision + "/WP/Interaction/" + l.getElementId() + "_2";
+		Resource intRes2 = model.createResource(url2);
+		intRes2.addProperty(RDF.type, Wp.Interaction);
+		intRes2.addProperty(RDF.type, Wp.DirectedInteraction);
+		Resource lineType2 = getLineTypeResource(l.getStartArrowHeadType());
+		if(lineType2 != null) intRes2.addProperty(RDF.type, lineType2);
+		intRes2.addProperty(DCTerms.isPartOf, convertor.pwyRes);
+		intRes2.addProperty(Wp.isAbout, gpmlRes);
+		intRes2.addProperty(Wp.participants, resStart1);
+		intRes2.addProperty(Wp.target, resStart1);
+		resStart1.addProperty(DCTerms.isPartOf, intRes2);
+		intRes2.addProperty(Wp.participants, resEnd1);
+		intRes2.addProperty(Wp.source, resEnd1);
+		resEnd1.addProperty(DCTerms.isPartOf, intRes2);
+
+		// the identifier and the references are about both directions
+		addIdentifier(l, model, intRes);
+		addIdentifier(l, model, intRes2);
+		addReferences(l, model, intRes);
+		addReferences(l, model, intRes2);
+
+		List<Interaction> regLines = new ArrayList<Interaction>();
+		findConnectedLines(l, new ArrayList<Interaction>(), regLines);
+		for(Interaction regLine : regLines) {
+			if(!isReversible(regLine)) {
+				String regUrl = this.domainName + "/Pathway/" + wpId + "_r" + revision + "/WP/Interaction/" + regLine.getElementId();
+				createRegInt(regLine, model, wpId, revision, intRes, regUrl + "_1");
+				createRegInt(regLine, model, wpId, revision, intRes2, regUrl + "_2");
+			} else {
+				System.out.println("regulating line is reversible - not allowed " + regLine.getElementId());
+			}
+		}
+	}
+
+	private void createRegInt(Interaction l, Model model, String wpId, String revision, Resource parentInt, String regUrl) {
+		if(l.getStartElementRef() != null && l.getEndElementRef() != null) {
+			// one end is the anchor, the other end is the regulator
+			LinkableTo regulatorRef = l.getStartElementRef() instanceof Anchor ? l.getEndElementRef() : l.getStartElementRef();
+			Resource regulator = this.convertor.datanodes.get(regulatorRef.getElementId());
+			if(regulator != null) {
+				ArrowHeadType lt = l.getStartArrowHeadType();
+				if(lt.equals(ArrowHeadType.UNDIRECTED)) {
+					lt = l.getEndArrowHeadType();
+				}
+
+				Resource regIntRes = model.createResource(regUrl);
+				regIntRes.addProperty(RDF.type, Wp.Interaction);
+				regIntRes.addProperty(RDF.type, Wp.DirectedInteraction);
+				Resource lineType = getLineTypeResource(lt);
+				if(lineType != null) {
+					regIntRes.addProperty(RDF.type, lineType);
+				}
+				regIntRes.addProperty(DCTerms.isPartOf, convertor.pwyRes);
+				regIntRes.addProperty(Wp.isAbout, model.createResource(this.domainName + "/Pathway/" + wpId + "_r" + revision + "/Interaction/" + l.getElementId()));
+				regIntRes.addProperty(Wp.participants, parentInt);
+				regIntRes.addProperty(Wp.participants, regulator);
+				regIntRes.addProperty(Wp.source, regulator);
+				regIntRes.addProperty(Wp.target, parentInt);
+				regulator.addProperty(DCTerms.isPartOf, regIntRes);
+				addIdentifier(l, model, regIntRes);
+				addReferences(l, model, regIntRes);
+			}
+		}
+	}
+
+	private static Resource getLineTypeResource(ArrowHeadType lt) {
+		if (lt.equals(ArrowHeadType.BINDING)) return Wp.Binding;
+		if (lt.equals(ArrowHeadType.CATALYSIS)) return Wp.Catalysis;
+		if (lt.equals(ArrowHeadType.CONVERSION)) return Wp.Conversion;
+		if (lt.equals(ArrowHeadType.INHIBITION)) return Wp.Inhibition;
+		if (lt.equals(ArrowHeadType.STIMULATION)) return Wp.Stimulation;
+		if (lt.equals(ArrowHeadType.TRANSLOCATION)) return Wp.Translocation;
+		if (lt.equals(ArrowHeadType.TRANSCRIPTION_TRANSLATION)) return Wp.TranscriptionTranslation;
+		return null;
+	}
+
+	// checks if line is reversible
+	private static boolean isReversible(Interaction e) {
+		return !e.getStartArrowHeadType().equals(ArrowHeadType.UNDIRECTED) &&
+			!e.getEndArrowHeadType().equals(ArrowHeadType.UNDIRECTED);
+	}
+
+	// checks if this is a single reversible line between two data nodes, which is split into two directions
+	private boolean isReversibleInteraction(Interaction interaction) {
+		List<Interaction> participatingLines = new ArrayList<Interaction>();
+		participatingLines.add(interaction);
+		findConnectedLines(interaction, participatingLines, new ArrayList<Interaction>());
+		return participatingLines.size() == 1 && isReversible(interaction) &&
+			getInteractionType(participatingLines) != null &&
+			interaction.getStartElementRef() != null && interaction.getEndElementRef() != null &&
+			this.convertor.datanodes.get(interaction.getStartElementRef().getElementId()) != null &&
+			this.convertor.datanodes.get(interaction.getEndElementRef().getElementId()) != null;
+	}
+
+	// checks if the line is connected to an anchor of a reversible interaction
+	private boolean regulatesReversibleInteraction(Interaction line) {
+		for (LinkableTo ref : new LinkableTo[] { line.getStartElementRef(), line.getEndElementRef() }) {
+			if (ref instanceof Anchor) {
+				Interaction interaction = getInteractionWithAnchor((Anchor)ref);
+				if (interaction != null && isReversibleInteraction(interaction)) return true;
+			}
+		}
+		return false;
 	}
 
 	private int getDataNodeCount(Map<types, List<PathwayObject>> participants, ObjectType objectType) {
