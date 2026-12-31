@@ -34,6 +34,7 @@ import org.pathvisio.libgpml.model.Label;
 import org.pathvisio.libgpml.model.LineElement.Anchor;
 import org.pathvisio.libgpml.model.Pathway;
 import org.pathvisio.libgpml.model.PathwayModel;
+import org.pathvisio.libgpml.model.Shape;
 
 /**
  * Tool to convert a {@link Pathway} model into a Jena RDF model.
@@ -43,6 +44,7 @@ public class Convertor {
 	PathwayModel pathway;
 	DataNodeConvertor dataNodeConvertor;
 	LabelConvertor labelConvertor;
+	ShapeConvertor shapeConvertor;
 	InteractionConvertor interactionConvertor;
 	GroupConvertor groupConvertor;
 
@@ -60,6 +62,7 @@ public class Convertor {
 		this.domainName = domainName;
 		dataNodeConvertor = new DataNodeConvertor(this, domainName);
 		labelConvertor = new LabelConvertor(this);
+		shapeConvertor = new ShapeConvertor(this);
 		interactionConvertor = new InteractionConvertor(this);
 		groupConvertor = new GroupConvertor(this);
 	}
@@ -75,6 +78,7 @@ public class Convertor {
 		pwyRes = generatePathwayResource(pathway.getPathway(), model);
 		generateDataNodeResources(pathway.getDataNodes(), model);
 		generateLabelResources(pathway.getLabels(), model);
+		generateShapeResources(pathway.getShapes(), model);
 		generateInteractionResources(pathway.getInteractions(), model);
 		generateGroupResources(pathway.getGroups(), model);
 		
@@ -105,6 +109,15 @@ public class Convertor {
 
 		for (Label label : labels) {
 			labelConvertor.convertLabel(label, model, wpId, revision);
+		}
+	}
+
+	private void generateShapeResources(List<Shape> shapes, Model model) {
+		String wpId = this.pathway.getPathway().getXref().getId();
+		String revision = Utils.getRevisionFromVersion(wpId, pathway.getPathway().getVersion());
+
+		for (Shape shape : shapes) {
+			shapeConvertor.convertShape(shape, model, wpId, revision);
 		}
 	}
 
