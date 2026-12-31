@@ -256,6 +256,11 @@ public class BridgeDbIDMapper {
 			    internalWPDataNodeResource.addProperty(predicate, unifiedlIdResource);
 			    unifiedlIdResource.addProperty(DCTerms.identifier, model.createLiteral(dataNodeIdentifier));
 			    unifiedlIdResource.addProperty(DC_11.source, model.createLiteral("DOI"));
+			} else if ("Sl".equals(sourceCode)) {
+				String unifiedDataNodeIdentifier = unifiedId.getId();
+				unifiedDataNodeIdentifier = unifiedDataNodeIdentifier.substring(4);
+				Resource unifiedlIdResource = model.createResource(uriPrefix+unifiedDataNodeIdentifier);
+				internalWPDataNodeResource.addProperty(predicate, unifiedlIdResource);
 			} else {
 				String unifiedDataNodeIdentifier = URLEncoder.encode(unifiedId.getId(), "UTF-8");
   			    Resource unifiedlIdResource = model.createResource(uriPrefix+unifiedDataNodeIdentifier);
