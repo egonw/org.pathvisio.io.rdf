@@ -22,6 +22,7 @@ import java.util.Map;
 
 import org.apache.jena.rdf.model.Model;
 import org.apache.jena.rdf.model.Resource;
+import org.apache.jena.vocabulary.DC;
 import org.apache.jena.vocabulary.DCTerms;
 import org.apache.jena.vocabulary.RDF;
 import org.bridgedb.IDMapperStack;
@@ -50,6 +51,7 @@ public class InteractionConvertor {
 	String domainName;
 	IDMapperStack mapper;
 	Convertor convertor;
+	org.pathvisio.io.rdf.wp.plugin.bridgedb.InteractionConvertor bridgedbInteractionConvertor;
 	
 	protected InteractionConvertor(Convertor convertor, String domainName) {
 		this(convertor, domainName, null);
@@ -59,6 +61,7 @@ public class InteractionConvertor {
 		this.convertor = convertor;
 		this.domainName = domainName;
 		this.mapper = mapper;
+		this.bridgedbInteractionConvertor = new org.pathvisio.io.rdf.wp.plugin.bridgedb.InteractionConvertor(mapper);
 	}
 
 	enum types {
@@ -226,6 +229,22 @@ public class InteractionConvertor {
 								nodeRes.addProperty(DCTerms.isPartOf, intRes);
 								addReferences = true;
 							}
+						}
+					}
+				}
+
+				// identifier
+				Xref xref = interaction.getXref();
+				if (addReferences && xref != null && xref.getId() != null && xref.getDataSource() != null) {
+					if (xref.getId().trim().length() > 0) {
+						// add the Dublin Code info
+						String xrefid = xref.getId().replace(" ", "_");
+						String dataSource = xref.getDataSource().getFullName();
+						intRes.addLiteral(DC.source, dataSource);
+						intRes.addLiteral(DCTerms.identifier, xrefid);
+
+						if (this.bridgedbInteractionConvertor.isEnabled()) {
+							this.bridgedbInteractionConvertor.convertInteraction(interaction, model, intRes);
 						}
 					}
 				}

@@ -24,6 +24,7 @@ import org.apache.jena.vocabulary.DC;
 import org.apache.jena.vocabulary.DCTerms;
 import org.apache.jena.vocabulary.RDF;
 import org.apache.jena.vocabulary.RDFS;
+import org.bridgedb.IDMapperStack;
 import org.bridgedb.Xref;
 import org.pathvisio.io.rdf.ontologies.Wp;
 import org.pathvisio.io.rdf.utils.Utils;
@@ -45,10 +46,16 @@ public class GroupConvertor {
 
 	String domainName;
 	Convertor convertor;
+	org.pathvisio.io.rdf.wp.plugin.bridgedb.GroupConvertor bridgedbGroupConvertor;
 	
 	protected GroupConvertor(Convertor convertor, String domainName) {
+		this(convertor, domainName, null);
+	}
+
+	protected GroupConvertor(Convertor convertor, String domainName, IDMapperStack mapper) {
 		this.convertor = convertor;
 		this.domainName = domainName;
+		this.bridgedbGroupConvertor = new org.pathvisio.io.rdf.wp.plugin.bridgedb.GroupConvertor(mapper);
 	}
 
 	/**
@@ -101,6 +108,9 @@ public class GroupConvertor {
 				if (embeddedComplexDataNode != null) {
 					Xref idXref = embeddedComplexDataNode.getXref();
 					if (idXref != null && idXref.getId() != null && idXref.getId().trim().length() > 0) {
+						if (this.bridgedbGroupConvertor.isEnabled()) {
+							this.bridgedbGroupConvertor.convertGroup(embeddedComplexDataNode, model, groupRes);
+						}
 						groupRes.addProperty(RDFS.label, embeddedComplexDataNode.getTextLabel());
 						if (idXref.getDataSource() != null) {
 							String idURL = idXref.getDataSource().getIdentifiersOrgUri(idXref.getId());

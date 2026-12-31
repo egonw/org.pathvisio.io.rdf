@@ -55,6 +55,7 @@ public class Convertor {
 	DataNodeConvertor dataNodeConvertor;
 	InteractionConvertor interactionConvertor;
 	GroupConvertor groupConvertor;
+	org.pathvisio.io.rdf.wp.plugin.bridgedb.PublicationXrefConvertor bridgedbPublicationXrefConvertor;
 
 	// cached things
 	String domainName;
@@ -70,7 +71,8 @@ public class Convertor {
 		this.datanodes = new HashMap<>();
 		dataNodeConvertor = new DataNodeConvertor(this, domainName, mapper);
 		interactionConvertor = new InteractionConvertor(this, domainName, mapper);
-		groupConvertor = new GroupConvertor(this, domainName);
+		groupConvertor = new GroupConvertor(this, domainName, mapper);
+		bridgedbPublicationXrefConvertor = new org.pathvisio.io.rdf.wp.plugin.bridgedb.PublicationXrefConvertor(mapper);
 	}
 
 	public Model asRDF() {
@@ -724,6 +726,9 @@ public class Convertor {
 				resource.addProperty(DCTerms.references, pmResource);
 				resource.addProperty(CITO.cites, pmResource);
 				this.pwyRes.addProperty(CITO.cites, pmResource);
+				if (this.bridgedbPublicationXrefConvertor.isEnabled()) {
+					this.bridgedbPublicationXrefConvertor.convertPublicationXref(pmid, model, pmResource);
+				}
 			} catch (Exception e) {} // not an integer
 		} else if ("DOI".equals(fullName)) {
 			Resource doiResource = model.createResource("https://doi.org/" + citationXref.getId().trim());
