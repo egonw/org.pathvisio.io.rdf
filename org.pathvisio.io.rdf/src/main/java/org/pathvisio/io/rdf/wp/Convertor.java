@@ -44,6 +44,7 @@ import org.pathvisio.libgpml.model.Interaction;
 import org.pathvisio.libgpml.model.Pathway;
 import org.pathvisio.libgpml.model.PathwayElement.AnnotationRef;
 import org.pathvisio.libgpml.model.PathwayElement.CitationRef;
+import org.pathvisio.libgpml.model.PathwayElement.Comment;
 import org.pathvisio.libgpml.model.PathwayModel;
 
 /**
@@ -187,6 +188,16 @@ public class Convertor {
 				} else if (ontoTag.contains("CL_")) {
 					pwyRes.addProperty(Wp.cellTypeOntologyTag, model.createResource(Utils.PURL_OBO_LIB + ontoTag));
 				}
+			}
+		}
+
+		// homology converted pathways
+		for (Comment comment : pathway.getComments()) {
+			if ("HomologyConvert".equals(comment.getSource()) || "HomologyMapper".equals(comment.getSource())) {
+				pwyRes.addProperty(
+					Wp.ontologyTag,
+					model.createResource("http://vocabularies.wikipathways.org/wp#Curation:Homology_Converted")
+				);
 			}
 		}
 
