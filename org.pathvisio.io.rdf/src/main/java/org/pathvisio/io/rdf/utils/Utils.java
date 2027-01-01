@@ -43,6 +43,7 @@ import org.pathvisio.io.rdf.ontologies.Prov;
 import org.pathvisio.io.rdf.ontologies.Skos;
 import org.pathvisio.io.rdf.ontologies.Void;
 import org.pathvisio.io.rdf.ontologies.Wp;
+import org.pathvisio.libgpml.util.ColorUtils;
 
 /**
  * Conversion from GPML pathways to RDF.
@@ -100,6 +101,13 @@ public class Utils {
 		return hexBinary;
 	}
 	
+	/**
+	 * The fill colour as in GPML2RDF, where transparent is white.
+	 */
+	public static String fillColorToHex(Color color) {
+		return ColorUtils.isTransparent(color) ? "ffffff" : colorToHex(color);
+	}
+
 	private static String padding(String s, int n, char c) {
     	while(s.length() < n) {
     		s = c + s;

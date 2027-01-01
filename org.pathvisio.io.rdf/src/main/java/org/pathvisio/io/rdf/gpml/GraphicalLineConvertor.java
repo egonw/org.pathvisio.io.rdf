@@ -37,11 +37,13 @@ public class GraphicalLineConvertor {
 
 	Convertor convertor;
 	CommentConvertor commentConvertor;
+	PublicationXrefConvertor publicationXrefConvertor;
 	PointConvertor pointConvertor;
 	AnchorConvertor anchorConvertor;
 
 	protected GraphicalLineConvertor(Convertor convertor) {
 		this.commentConvertor = new CommentConvertor(convertor);
+		this.publicationXrefConvertor = new PublicationXrefConvertor(convertor);
 		this.pointConvertor = new PointConvertor(convertor);
 		this.anchorConvertor = new AnchorConvertor(convertor);
 		this.convertor = convertor;
@@ -83,6 +85,9 @@ public class GraphicalLineConvertor {
 		for(Comment c : line.getComments()) {
 			commentConvertor.parseCommentGpml(c, model, lineRes);
 		}
+
+		publicationXrefConvertor.convertPublicationXrefs(line, model, lineRes);
+		convertor.elements.put(line, lineRes);
 	}
 
 }

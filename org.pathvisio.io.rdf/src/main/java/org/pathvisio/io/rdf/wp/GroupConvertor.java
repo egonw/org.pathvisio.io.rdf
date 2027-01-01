@@ -88,6 +88,7 @@ public class GroupConvertor {
 				groupRes.addProperty(RDF.type, Wp.Complex);
 				groupRes.addProperty(Wp.isAbout, model.createResource(this.domainName + "/Pathway/" + wpId + "_r" + revision + "/Group/" + graphId));
 				groupRes.addProperty(DCTerms.isPartOf, this.convertor.pwyRes);
+				this.convertor.complexes.put(graphId, groupRes);
 				if(group.getTextLabel() != null && !group.getTextLabel().equals("")) groupRes.addLiteral(RDFS.label, group.getTextLabel().replace("\n", " "));
 
 				Resource complexBinding = model.createResource(this.domainName + "/Pathway/" + wpId + "_r" + revision + "/ComplexBinding/" + graphId);

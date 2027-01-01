@@ -38,9 +38,11 @@ public class ShapeConvertor {
 
 	Convertor convertor;
 	CommentConvertor commentConvertor;
+	PublicationXrefConvertor publicationXrefConvertor;
 
 	protected ShapeConvertor(Convertor convertor) {
 		this.commentConvertor = new CommentConvertor(convertor);
+		this.publicationXrefConvertor = new PublicationXrefConvertor(convertor);
 		this.convertor = convertor;
 	}
 
@@ -80,6 +82,9 @@ public class ShapeConvertor {
 		for(Comment c : elem.getComments()) {
 			commentConvertor.parseCommentGpml(c, model, shapeRes);
 		}
+
+		publicationXrefConvertor.convertPublicationXrefs(elem, model, shapeRes);
+		convertor.elements.put(elem, shapeRes);
 	}
 
 	/**

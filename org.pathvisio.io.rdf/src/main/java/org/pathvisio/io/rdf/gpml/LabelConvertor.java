@@ -29,9 +29,11 @@ public class LabelConvertor {
 
 	Convertor convertor;
 	CommentConvertor commentConvertor;
+	PublicationXrefConvertor publicationXrefConvertor;
 
 	protected LabelConvertor(Convertor convertor) {
 		this.commentConvertor = new CommentConvertor(convertor);
+		this.publicationXrefConvertor = new PublicationXrefConvertor(convertor);
 		this.convertor = convertor;
 	}
 
@@ -48,6 +50,7 @@ public class LabelConvertor {
 		labelRes.addLiteral(Gpml.FONT_NAME, label.getFontName());
 		labelRes.addLiteral(Gpml.ALIGN, label.getHAlign().getName());
 		if(label.getElementId() != null) labelRes.addLiteral(Gpml.GRAPH_ID, label.getElementId()); //created if statement, to check for problems in RDF creation
+		if(label.getGroupRef() != null) labelRes.addLiteral(Gpml.GROUP_REF, label.getGroupRef().getElementId());
 		labelRes.addLiteral(Gpml.COLOR, Utils.colorToHex(label.getTextColor()));
 		labelRes.addLiteral(Gpml.CENTER_Y, label.getCenterY());
 		labelRes.addLiteral(Gpml.VALIGN, label.getVAlign().getName());
@@ -55,12 +58,13 @@ public class LabelConvertor {
 		labelRes.addLiteral(Gpml.FONT_DECORATION, label.getFontDecoration() ? "Underline" : "Normal");
 		labelRes.addLiteral(Gpml.FONT_STRIKETHRU, label.getFontStrikethru() ? "Strikethru" : "Normal");
 		labelRes.addLiteral(Gpml.HEIGHT, label.getHeight());
-		if(label.getHref() != null) labelRes.addLiteral(Gpml.HREF, label.getHref());
+		// also output empty links, as in GPML2RDF: queries in WikiPathwaysCurator need the property
+		labelRes.addLiteral(Gpml.HREF, label.getHref() != null ? label.getHref() : "");
 		labelRes.addLiteral(Gpml.LINE_STYLE, label.getBorderStyle() != LineStyleType.DASHED ? "Solid" : "Broken");
 		labelRes.addLiteral(Gpml.CENTER_X, label.getCenterX());
 		labelRes.addLiteral(Gpml.TEXTLABEL, label.getTextLabel());
 		labelRes.addLiteral(Gpml.WIDTH, label.getWidth());
-		labelRes.addLiteral(Gpml.FILL_COLOR, Utils.colorToHex(label.getFillColor()));
+		labelRes.addLiteral(Gpml.FILL_COLOR, Utils.fillColorToHex(label.getFillColor()));
 		labelRes.addLiteral(Gpml.ZORDER, label.getZOrder());
 		if (label.getShapeType() != null)
 			labelRes.addLiteral(Gpml.SHAPE_TYPE, label.getShapeType().getName());
@@ -68,6 +72,9 @@ public class LabelConvertor {
 		for(Comment c : label.getComments()) {
 			commentConvertor.parseCommentGpml(c, model, labelRes);
 		}
+
+		publicationXrefConvertor.convertPublicationXrefs(label, model, labelRes);
+		convertor.elements.put(label, labelRes);
 
 	}
 

@@ -25,6 +25,7 @@ import org.pathvisio.io.rdf.ontologies.Gpml;
 import org.pathvisio.io.rdf.utils.Utils;
 import org.pathvisio.libgpml.model.DataNode;
 import org.pathvisio.libgpml.model.PathwayElement.Comment;
+import org.pathvisio.libgpml.model.type.DataNodeType;
 import org.pathvisio.libgpml.model.type.LineStyleType;
 
 public class DataNodeConvertor {
@@ -33,6 +34,7 @@ public class DataNodeConvertor {
 	IDMapperStack mapper;
 	Convertor convertor;
 	CommentConvertor commentConvertor;
+	PublicationXrefConvertor publicationXrefConvertor;
 	
 	protected DataNodeConvertor(Convertor convertor, String domainName) {
 		this(convertor, domainName, null);
@@ -40,6 +42,7 @@ public class DataNodeConvertor {
 	
 	protected DataNodeConvertor(Convertor convertor, String domainName, IDMapperStack mapper) {
 		this.commentConvertor = new CommentConvertor(convertor);
+		this.publicationXrefConvertor = new PublicationXrefConvertor(convertor);
 		this.domainName = domainName;
 		this.convertor = convertor;
 		this.mapper = mapper;
@@ -47,6 +50,16 @@ public class DataNodeConvertor {
 
 	public boolean validXref(Xref xref) {
 		return xref != null && xref.getId() != null && xref.getDataSource() != null;
+	}
+
+	/**
+	 * The name of the type as in GPML2013a: libGPML replaces "Unknown" by "Undefined" when reading GPML2013a,
+	 * and the name of a registered type does not depend on the case, like "RNA" for "Rna".
+	 */
+	private static String getTypeName(DataNodeType type) {
+		if (type == DataNodeType.UNDEFINED) return "Unknown";
+		if (type == DataNodeType.RNA) return "Rna";
+		return type.getName();
 	}
 
 	public void convertDataNode(DataNode elem, Model model, String wpId, String revision) {
@@ -65,7 +78,7 @@ public class DataNodeConvertor {
 		datanodeRes.addLiteral(Gpml.FONT_STRIKETHRU, elem.getFontStrikethru() ? "Strikethru" : "Normal");
 		datanodeRes.addLiteral(Gpml.GRAPH_ID, elem.getElementId() != null ? elem.getElementId() : "");
 		if(elem.getGroupRef() != null) datanodeRes.addLiteral(Gpml.GROUP_REF, elem.getGroupRef().getElementId());
-		datanodeRes.addLiteral(Gpml.FILL_COLOR, Utils.colorToHex(elem.getFillColor()));
+		datanodeRes.addLiteral(Gpml.FILL_COLOR, Utils.fillColorToHex(elem.getFillColor()));
 		datanodeRes.addLiteral(Gpml.ZORDER, elem.getZOrder());
 		datanodeRes.addLiteral(Gpml.CENTER_X, elem.getCenterX());
 		datanodeRes.addLiteral(Gpml.CENTER_Y, elem.getCenterY());
@@ -78,7 +91,7 @@ public class DataNodeConvertor {
 		datanodeRes.addLiteral(Gpml.TEXTLABEL, elem.getTextLabel());
 		if (elem.getShapeType() != null)
 			datanodeRes.addLiteral(Gpml.SHAPE_TYPE, elem.getShapeType().getName());
-		datanodeRes.addLiteral(Gpml.TYPE, elem.getType().getName());
+		datanodeRes.addLiteral(Gpml.TYPE, getTypeName(elem.getType()));
 		datanodeRes.addLiteral(Gpml.COLOR, Utils.colorToHex(elem.getTextColor()));
 
 		// also output empty identifiers and data sources, as in the GPML
@@ -93,6 +106,9 @@ public class DataNodeConvertor {
 		for(Comment c : elem.getComments()) {
 			commentConvertor.parseCommentGpml(c, model, datanodeRes);
 		}
+
+		publicationXrefConvertor.convertPublicationXrefs(elem, model, datanodeRes);
+		convertor.elements.put(elem, datanodeRes);
 	}
 
 }

@@ -246,6 +246,9 @@ public class Gpml {
     /** <p>The source of a comment.</p> */
     public static final Property SOURCE = m_model.createProperty( "http://vocabularies.wikipathways.org/gpml#source" );
     
+    /** <p>The data node of a State.</p> */
+    public static final Property STATE_OF = m_model.createProperty( "http://vocabularies.wikipathways.org/gpml#stateOf" );
+
     /** <p>The type of a State.</p> */
     public static final Property STATE_TYPE = m_model.createProperty( "http://vocabularies.wikipathways.org/gpml#stateType" );
     

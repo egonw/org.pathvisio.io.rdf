@@ -63,6 +63,7 @@ public class Convertor {
 	String domainName;
 	Resource pwyRes;
 	Map<String, Resource> datanodes;
+	Map<String, Resource> complexes; // groups, by their elementId
 
 	public Convertor(PathwayModel pathway) throws Exception {
 		this(pathway, Utils.WP_RDF_URL, null);
@@ -71,6 +72,7 @@ public class Convertor {
 		this.pathway = pathway;
 		this.domainName = domainName;
 		this.datanodes = new HashMap<>();
+		this.complexes = new HashMap<>();
 		dataNodeConvertor = new DataNodeConvertor(this, domainName, mapper);
 		interactionConvertor = new InteractionConvertor(this, domainName, mapper);
 		groupConvertor = new GroupConvertor(this, domainName, mapper);
@@ -84,8 +86,9 @@ public class Convertor {
 		// pathway
 		pwyRes = generatePathwayResource(model);
 		generateDataNodeResources(pathway.getDataNodes(), model);
-		generateInteractionResources(pathway.getInteractions(), model);
+		// groups first, because a complex can be a regulator
 		generateGroupResources(pathway.getGroups(), model);
+		generateInteractionResources(pathway.getInteractions(), model);
 		
 		return model;
 	}

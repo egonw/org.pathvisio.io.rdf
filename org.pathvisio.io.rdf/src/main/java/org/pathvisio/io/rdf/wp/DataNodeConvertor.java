@@ -28,6 +28,7 @@ import org.pathvisio.io.rdf.ontologies.Wp;
 import org.pathvisio.io.rdf.wp.plugin.bridgedb.BridgeDbIDMapper;
 import org.pathvisio.libgpml.model.DataNode;
 import org.pathvisio.libgpml.model.PathwayElement.CitationRef;
+import org.pathvisio.libgpml.model.type.DataNodeType;
 
 public class DataNodeConvertor {
 
@@ -53,7 +54,7 @@ public class DataNodeConvertor {
 		String nodeID = elem.getElementId();
 		Xref xref = elem.getXref();
 		if (validXref(xref)) {
-			if(!elem.getType().equals("Unknown")) {
+			if(elem.getType() != DataNodeType.UNDEFINED) { // "Unknown" in GPML2013a
 				if (xref.getId() != null && elem.getXref().getId().trim().length() > 0) {
 					String xrefid = xref.getId();
 					DataSource datasource = xref.getDataSource(); 

@@ -31,11 +31,13 @@ public class InteractionConvertor {
 
 	Convertor convertor;
 	CommentConvertor commentConvertor;
+	PublicationXrefConvertor publicationXrefConvertor;
 	PointConvertor pointConvertor;
 	AnchorConvertor anchorConvertor;
 
 	protected InteractionConvertor(Convertor convertor) {
 		this.commentConvertor = new CommentConvertor(convertor);
+		this.publicationXrefConvertor = new PublicationXrefConvertor(convertor);
 		this.pointConvertor = new PointConvertor(convertor);
 		this.anchorConvertor = new AnchorConvertor(convertor);
 		this.convertor = convertor;
@@ -64,6 +66,8 @@ public class InteractionConvertor {
 			xref == null || xref.getDataSource() == null ? "" : xref.getDataSource().getFullName()
 		);
 
+		if(interaction.getGroupRef() != null) intRes.addLiteral(Gpml.GROUP_REF, interaction.getGroupRef().getElementId());
+
 		for(Anchor a : interaction.getAnchors()) {
 			anchorConvertor.convertAnchor(a, model, intRes, wpId, revision);
 		}
@@ -81,6 +85,9 @@ public class InteractionConvertor {
 		for(Comment c : interaction.getComments()) {
 			commentConvertor.parseCommentGpml(c, model, intRes);
 		}
+
+		publicationXrefConvertor.convertPublicationXrefs(interaction, model, intRes);
+		convertor.elements.put(interaction, intRes);
 	}
 
 }

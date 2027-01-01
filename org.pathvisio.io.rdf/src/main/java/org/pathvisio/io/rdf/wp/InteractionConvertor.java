@@ -173,6 +173,7 @@ public class InteractionConvertor {
 	private Resource getRegulator(Interaction l) {
 		if (l.getStartElementRef() == null || l.getEndElementRef() == null) return null;
 		LinkableTo regulatorRef = l.getStartElementRef() instanceof Anchor ? l.getEndElementRef() : l.getStartElementRef();
+		if (regulatorRef instanceof Group) return this.convertor.complexes.get(regulatorRef.getElementId());
 		return this.convertor.datanodes.get(regulatorRef.getElementId());
 	}
 
