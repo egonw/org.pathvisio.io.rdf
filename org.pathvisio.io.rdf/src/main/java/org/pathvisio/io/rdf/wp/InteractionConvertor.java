@@ -106,8 +106,8 @@ public class InteractionConvertor {
 			// a directed interaction needs both a source and a target. Groups are not supported as participant
 			// at this moment
 			if (source.size() == 0 || target.size() == 0) return;
-		} else if (source.size() == 0 && !isRegulated(regLines)) {
-			// without participants, only keep an undirected interaction if it is regulated
+		} else if (source.size() == 0 && !isRegulated(regLines) && !hasReferences(participatingLines)) {
+			// without participants, only keep an undirected interaction if it is regulated or has a reference
 			return;
 		}
 
@@ -225,11 +225,24 @@ public class InteractionConvertor {
 	private void addReferences(Interaction interaction, Model model, Resource intRes) {
 		for (CitationRef ref : interaction.getCitationRefs()) {
 			Xref citationXref = ref.getCitation().getXref();
-			String fullName = citationXref.getDataSource().getFullName();
-			if ("PubMed".equals(fullName) || "DOI".equals(fullName) || "ISBN".equals(fullName) || "URL".equals(fullName)) {
-				this.convertor.addCitation(model, intRes, citationXref);
+			if (isSupportedReference(citationXref)) this.convertor.addCitation(model, intRes, citationXref);
+		}
+	}
+
+	// checks if at least one of the lines has a reference that will be converted
+	private static boolean hasReferences(List<Interaction> lines) {
+		for (Interaction l : lines) {
+			for (CitationRef ref : l.getCitationRefs()) {
+				if (isSupportedReference(ref.getCitation().getXref())) return true;
 			}
 		}
+		return false;
+	}
+
+	private static boolean isSupportedReference(Xref xref) {
+		if (xref == null || xref.getDataSource() == null) return false;
+		String fullName = xref.getDataSource().getFullName();
+		return "PubMed".equals(fullName) || "DOI".equals(fullName) || "ISBN".equals(fullName) || "URL".equals(fullName);
 	}
 
 	private void createReversibleInteraction(Interaction l, Model model, String wpId, String revision, List<Interaction> regLines) {

@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Pathway xmlns="http://pathvisio.org/GPML/2013a" Name="Arrow heads" Organism="Homo sapiens">
+  <Graphics BoardWidth="300.0" BoardHeight="200.0" />
+  <DataNode TextLabel="RAF1" GraphId="d1" Type="Protein">
+    <Graphics CenterX="50.0" CenterY="100.0" Width="80.0" Height="160.0" />
+    <Xref Database="Ensembl" ID="ENSG00000132155" />
+  </DataNode>
+  <DataNode TextLabel="MAP2K1" GraphId="d2" Type="Protein">
+    <Graphics CenterX="250.0" CenterY="100.0" Width="80.0" Height="160.0" />
+    <Xref Database="Ensembl" ID="ENSG00000169032" />
+  </DataNode>
+  <Interaction GraphId="a1">
+    <Graphics LineThickness="1.0">
+      <Point X="90.0" Y="40.0" GraphRef="d1" RelX="1.0" RelY="-0.75" />
+      <Point X="210.0" Y="40.0" GraphRef="d2" RelX="-1.0" RelY="-0.75" ArrowHead="Arrow" />
+    </Graphics>
+    <Xref Database="" ID="" />
+  </Interaction>
+  <Interaction GraphId="a2">
+    <Graphics LineThickness="1.0">
+      <Point X="90.0" Y="60.0" GraphRef="d1" RelX="1.0" RelY="-0.5" />
+      <Point X="210.0" Y="60.0" GraphRef="d2" RelX="-1.0" RelY="-0.5" ArrowHead="mim-conversion" />
+    </Graphics>
+    <Xref Database="" ID="" />
+  </Interaction>
+  <Interaction GraphId="a3">
+    <Graphics LineThickness="1.0">
+      <Point X="90.0" Y="80.0" GraphRef="d1" RelX="1.0" RelY="-0.25" />
+      <Point X="210.0" Y="80.0" GraphRef="d2" RelX="-1.0" RelY="-0.25" ArrowHead="mim-modification" />
+    </Graphics>
+    <Xref Database="" ID="" />
+  </Interaction>
+  <Interaction GraphId="a4">
+    <Graphics LineThickness="1.0">
+      <Point X="90.0" Y="100.0" GraphRef="d1" RelX="1.0" RelY="0.0" />
+      <Point X="210.0" Y="100.0" GraphRef="d2" RelX="-1.0" RelY="0.0" ArrowHead="mim-cleavage" />
+    </Graphics>
+    <Xref Database="" ID="" />
+  </Interaction>
+  <Interaction GraphId="a5">
+    <Graphics LineThickness="1.0">
+      <Point X="90.0" Y="120.0" GraphRef="d1" RelX="1.0" RelY="0.25" />
+      <Point X="210.0" Y="120.0" GraphRef="d2" RelX="-1.0" RelY="0.25" ArrowHead="mim-gap" />
+    </Graphics>
+    <Xref Database="" ID="" />
+  </Interaction>
+  <Interaction GraphId="a6">
+    <Graphics LineThickness="1.0">
+      <Point X="90.0" Y="140.0" GraphRef="d1" RelX="1.0" RelY="0.5" />
+      <Point X="210.0" Y="140.0" GraphRef="d2" RelX="-1.0" RelY="0.5" ArrowHead="mim-branching-left" />
+    </Graphics>
+    <Xref Database="" ID="" />
+  </Interaction>
+  <Interaction GraphId="a7">
+    <Graphics LineThickness="1.0">
+      <Point X="90.0" Y="160.0" GraphRef="d1" RelX="1.0" RelY="0.75" />
+      <Point X="210.0" Y="160.0" GraphRef="d2" RelX="-1.0" RelY="0.75" ArrowHead="mim-branching-right" />
+    </Graphics>
+    <Xref Database="" ID="" />
+  </Interaction>
+  <InfoBox CenterX="0.0" CenterY="0.0" />
+</Pathway>

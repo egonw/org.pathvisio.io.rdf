@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Pathway xmlns="http://pathvisio.org/GPML/2013a" Name="Interactions without participants" Organism="Homo sapiens">
+  <Graphics BoardWidth="300.0" BoardHeight="200.0" />
+  <Interaction GraphId="a1">
+    <Graphics LineThickness="1.0">
+      <Point X="100.0" Y="50.0" />
+      <Point X="200.0" Y="50.0" />
+    </Graphics>
+    <Xref Database="" ID="" />
+  </Interaction>
+  <Interaction GraphId="a2">
+    <BiopaxRef>ref1</BiopaxRef>
+    <Graphics LineThickness="1.0">
+      <Point X="100.0" Y="100.0" />
+      <Point X="200.0" Y="100.0" />
+    </Graphics>
+    <Xref Database="" ID="" />
+  </Interaction>
+  <Interaction GraphId="a3">
+    <BiopaxRef>ref1</BiopaxRef>
+    <Graphics LineThickness="1.0">
+      <Point X="100.0" Y="150.0" />
+      <Point X="200.0" Y="150.0" ArrowHead="Arrow" />
+    </Graphics>
+    <Xref Database="" ID="" />
+  </Interaction>
+  <InfoBox CenterX="0.0" CenterY="0.0" />
+  <Biopax>
+    <bp:PublicationXref xmlns:bp="http://www.biopax.org/release/biopax-level3.owl#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" rdf:id="ref1">
+      <bp:ID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">11520916</bp:ID>
+      <bp:DB rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PubMed</bp:DB>
+    </bp:PublicationXref>
+  </Biopax>
+</Pathway>
