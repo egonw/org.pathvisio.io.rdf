@@ -96,21 +96,20 @@ public class InteractionConvertor {
 
 		List<Resource> source = new ArrayList<Resource>();
 		List<Resource> target = new ArrayList<Resource>();
-		boolean hasGroup = false;
 		for (Interaction l : participatingLines) {
-			hasGroup = hasGroup || l.getStartElementRef() instanceof Group || l.getEndElementRef() instanceof Group;
 			addParticipant(l.getStartElementRef(), l.getStartArrowHeadType(), source, target);
 			addParticipant(l.getEndElementRef(), l.getEndArrowHeadType(), source, target);
 		}
 
 		boolean directed = !lt.equals(ArrowHeadType.UNDIRECTED);
-		boolean hasParticipants = source.size() > 0 || target.size() > 0;
-		if (directed && hasGroup) {
-			// groups are not supported as participant at this moment
-			hasParticipants = source.size() > 0 && target.size() > 0;
+		if (directed) {
+			// a directed interaction needs both a source and a target. Groups are not supported as participant
+			// at this moment
+			if (source.size() == 0 || target.size() == 0) return;
+		} else if (source.size() == 0 && !isRegulated(regLines)) {
+			// without participants, only keep an undirected interaction if it is regulated
+			return;
 		}
-		// without participants, only keep the interaction if it is regulated
-		if (!hasParticipants && !isRegulated(regLines)) return;
 
 		String url = this.domainName + "/Pathway/" + wpId + "_r" + revision + "/WP/Interaction/" + interaction.getElementId();
 		Resource intRes = model.createResource(url);
