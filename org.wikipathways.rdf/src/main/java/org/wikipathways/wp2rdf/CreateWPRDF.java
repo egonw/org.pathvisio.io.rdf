@@ -34,6 +34,7 @@ import org.bridgedb.DataSource;
 import org.bridgedb.IDMapperStack;
 import org.bridgedb.Xref;
 import org.bridgedb.bio.DataSourceTxt;
+import org.bridgedb.bio.Organism;
 import org.pathvisio.io.rdf.utils.Utils;
 import org.pathvisio.io.rdf.wp.Convertor;
 import org.pathvisio.io.rdf.wp.plugin.bridgedb.BridgeDbIDMapper;
@@ -84,7 +85,9 @@ public class CreateWPRDF {
 
 		// create a BridgeDb mapper stack (if)
 		IDMapperStack mapper = null;
-		if (activePlugins.contains("bridgedb")) mapper = maps();
+		if (activePlugins.contains("bridgedb")) {
+			mapper = maps(Organism.fromLatinName(pathway.getPathway().getOrganism()));
+		}
 
 		// convert the content
 		Model model = new Convertor(pathway, Utils.WP_RDF_URL, mapper).asRDF();
@@ -114,12 +117,13 @@ public class CreateWPRDF {
 	}
 
 	// from WPREST2RDF.maps() in GPML2RDF, but this fails when there are no mapping files
-	private static IDMapperStack maps() throws Exception {
+	// and only loads the mapping files needed for the species of the pathway
+	private static IDMapperStack maps(Organism organism) throws Exception {
 		final Properties prop = new Properties();
 		String derbyFolder = "/tmp/" + System.getProperty("OPSBRIDGEDB", "OPSBRIDGEDB");
 		if (new File(derbyFolder).exists()) {
 			prop.load(new FileInputStream(derbyFolder + "/config.properties"));
-			IDMapperStack mapper = BridgeDbIDMapper.createBridgeDbMapper(prop);
+			IDMapperStack mapper = BridgeDbIDMapper.createBridgeDbMapper(prop, organism);
 			if (mapper.getSize() == 0) throw new Exception("No BridgeDb mapping files in " + prop.getProperty("bridgefiles"));
 			return mapper;
 		}

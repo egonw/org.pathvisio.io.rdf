@@ -35,6 +35,7 @@ import org.bridgedb.DataSource;
 import org.bridgedb.IDMapperStack;
 import org.bridgedb.Xref;
 import org.bridgedb.bio.DataSourceTxt;
+import org.bridgedb.bio.Organism;
 import org.pathvisio.io.rdf.utils.Utils;
 import org.pathvisio.io.rdf.wp.plugin.bridgedb.BridgeDbIDMapper;
 import org.pathvisio.libgpml.model.PathwayModel;
@@ -126,7 +127,8 @@ public class CreateRDF {
 			String derbyFolder = "/tmp/" + System.getProperty("OPSBRIDGEDB", "OPSBRIDGEDB");
 			if (new File(derbyFolder).exists()) {
 				prop.load(new FileInputStream(derbyFolder + "/config.properties"));
-				mapper = BridgeDbIDMapper.createBridgeDbMapper(prop);
+				mapper = BridgeDbIDMapper.createBridgeDbMapper(prop,
+					Organism.fromLatinName(pathway.getPathway().getOrganism()));
 			} else {
 				System.out.println("WARN: BridgeDb config file folder does not exist: " + derbyFolder);
 			}

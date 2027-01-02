@@ -36,6 +36,7 @@ import org.bridgedb.IDMapperException;
 import org.bridgedb.IDMapperStack;
 import org.bridgedb.Xref;
 import org.bridgedb.bio.DataSourceTxt;
+import org.bridgedb.bio.Organism;
 import org.pathvisio.io.rdf.ontologies.Wp;
 
 /**
@@ -48,7 +49,20 @@ import org.pathvisio.io.rdf.ontologies.Wp;
  */
 public class BridgeDbIDMapper {
 
+	/**
+	 * Loads all mapping files, for all species.
+	 */
 	public static IDMapperStack createBridgeDbMapper(Properties prop) throws Exception {
+		return createBridgeDbMapper(prop, null);
+	}
+
+	/**
+	 * Loads the mapping files for the given species, and those that are not for one species, like
+	 * the files for metabolites and publications.
+	 *
+	 * @param organism the species of the pathway, or null to load the files for all species
+	 */
+	public static IDMapperStack createBridgeDbMapper(Properties prop, Organism organism) throws Exception {
 		Class.forName("org.apache.derby.jdbc.ClientDriver");
 		Class.forName("org.bridgedb.rdb.IDMapperRdb");
 		if (!DataSource.fullNameExists("Ensembl")) DataSourceTxt.init();
@@ -59,7 +73,7 @@ public class BridgeDbIDMapper {
 		FilenameFilter filter = new FilenameFilter() {
 		    public boolean accept(File dir, String name) {
 		    	if (name == null) return false;
-		        return name.toLowerCase().endsWith(".bridge");
+		        return name.toLowerCase().endsWith(".bridge") && isNeededFor(name, organism);
 		    }
 		};
 
@@ -72,6 +86,21 @@ public class BridgeDbIDMapper {
 			);
 		}
 		return mapper;
+	}
+
+	/**
+	 * Files for one species start with the BridgeDb code of that species, like
+	 * <code>Hs_Derby_Ensembl_115.bridge</code>. Files without such a code are always needed.
+	 */
+	static boolean isNeededFor(String fileName, Organism organism) {
+		if (organism == null) return true;
+		int index = fileName.indexOf("_Derby_");
+		if (index == -1) return true;
+		Organism fileOrganism = Organism.fromCode(fileName.substring(0, index));
+		if (fileOrganism == null || fileOrganism == organism) return true;
+		// the rice mapping files are for the subspecies
+		return organism.latinName().startsWith("Oryza sativa") &&
+			(fileOrganism == Organism.OryzaIndica || fileOrganism == Organism.OryzaJaponica);
 	}
 
 	public static void getUnifiedIdentifiers(Model model, IDMapper  mapper, Xref idXref, Resource internalWPDataNodeResource)
